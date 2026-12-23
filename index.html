@@ -1,0 +1,1518 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>기숙사 방배정표 (1:1 자리 교환)</title>
+    <style>
+      :root {
+        --bg: #f6f7fb;
+        --surface: #ffffff;
+        --surface-muted: #f2f4fa;
+        --border: #dfe3ee;
+        --border-strong: #c2c9dc;
+        --text: #1b2234;
+        --text-muted: #667085;
+        --accent: #3f46b8;
+        --accent-soft: #eef0ff;
+        --accent-border: #8b93ea;
+        --swap: #0f766e;
+        --swap-soft: #e6f7f5;
+        --changed-bg: #fff8e6;
+        --changed-border: #f0c36d;
+        --changed-text: #8a5a00;
+        --search-bg: #fef08a;
+        --danger: #dc2626;
+        --danger-soft: #fef2f2;
+        --radius: 10px;
+        --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          -apple-system,
+          BlinkMacSystemFont,
+          "Apple SD Gothic Neo",
+          "Pretendard",
+          "Noto Sans KR",
+          "Malgun Gothic",
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+      }
+
+      .app {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 20px 20px 48px;
+      }
+
+      /* Header & Toolbar */
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .title-group h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .title-group p {
+        margin: 2px 0 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .stats {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .pill.changed {
+        background: var(--changed-bg);
+        border-color: var(--changed-border);
+        color: var(--changed-text);
+      }
+
+      .toolbar {
+        position: sticky;
+        top: 10px;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        margin-bottom: 18px;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+
+      .search-wrap {
+        position: relative;
+        flex: 1 1 180px;
+        max-width: 240px;
+      }
+
+      .search-wrap input {
+        width: 100%;
+        padding: 7px 28px 7px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 13px;
+        color: var(--text);
+        background: var(--bg);
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+
+      .search-wrap input:focus {
+        border-color: var(--accent);
+        background: #fff;
+        box-shadow: 0 0 0 3px rgba(63, 70, 184, 0.12);
+      }
+
+      .search-clear {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        cursor: pointer;
+        font-size: 14px;
+        padding: 2px 4px;
+        display: none;
+      }
+
+      .search-clear.visible {
+        display: block;
+      }
+
+      .btn-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .spacer {
+        flex: 1 1 auto;
+      }
+
+      button.btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 11px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.12s, border-color 0.12s, transform 0.06s;
+        white-space: nowrap;
+      }
+
+      button.btn:hover:not(:disabled) {
+        background: var(--surface-muted);
+        border-color: var(--border-strong);
+      }
+
+      button.btn:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+
+      button.btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      button.btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      button.btn.primary:hover:not(:disabled) {
+        background: #33399a;
+      }
+
+      button.btn.danger {
+        color: var(--danger);
+      }
+
+      button.btn.danger:hover:not(:disabled) {
+        background: var(--danger-soft);
+        border-color: #fecaca;
+      }
+
+      .toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--text-muted);
+        cursor: pointer;
+        user-select: none;
+        padding: 4px 6px;
+      }
+
+      .toggle input {
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      /* Selection Banner */
+      .selection-banner {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px;
+        margin-bottom: 16px;
+        background: var(--accent-soft);
+        border: 1px solid var(--accent-border);
+        border-radius: var(--radius);
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .selection-banner.visible {
+        display: flex;
+      }
+
+      .selection-banner strong {
+        font-weight: 700;
+      }
+
+      /* Layout */
+      .content-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 290px;
+        gap: 18px;
+        align-items: start;
+      }
+
+      @media (max-width: 1024px) {
+        .content-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Floor Section */
+      .floor-section {
+        margin-bottom: 22px;
+      }
+
+      .floor-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        margin-bottom: 12px;
+        background: #eef0f8;
+        border-left: 5px solid var(--accent);
+        border-radius: 4px;
+      }
+
+      .floor-header h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .floor-header .floor-meta {
+        font-size: 12px;
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+
+      .rooms-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      @media (max-width: 900px) {
+        .rooms-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 520px) {
+        .rooms-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Room Card */
+      .room-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        transition: border-color 0.15s;
+      }
+
+      .room-card.has-search-match {
+        border-color: #eab308;
+      }
+
+      .room-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border-bottom: 1px solid #eceff5;
+        background: #fafbff;
+      }
+
+      .room-title {
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .room-count {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .room-count.has-empty {
+        color: var(--swap);
+      }
+
+      .slots-list {
+        list-style: none;
+        margin: 0;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      /* Student Slot */
+      .slot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 8px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        background: transparent;
+        font-size: 13.5px;
+        cursor: pointer;
+        user-select: none;
+        transition:
+          background 0.12s,
+          border-color 0.12s,
+          transform 0.1s,
+          box-shadow 0.12s;
+      }
+
+      .slot:hover {
+        background: var(--surface-muted);
+        border-color: var(--border);
+      }
+
+      .slot:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      .slot-main {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        min-width: 0;
+      }
+
+      .grade {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .name {
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+      }
+
+      .cls {
+        font-size: 12px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .badge {
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 1px 6px;
+        border-radius: 999px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .badge-origin {
+        background: #ffefc2;
+        color: var(--changed-text);
+      }
+
+      .slot.changed {
+        background: var(--changed-bg);
+        border-color: var(--changed-border);
+      }
+
+      .slot.changed:hover {
+        background: #ffefc2;
+      }
+
+      .slot.search-match {
+        background: var(--search-bg);
+        border-color: #eab308;
+      }
+
+      .slot.selected {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px rgba(63, 70, 184, 0.2);
+      }
+
+      .slot.dragging {
+        opacity: 0.45;
+      }
+
+      .slot.drag-over {
+        background: var(--swap-soft);
+        border: 1.5px dashed var(--swap);
+        transform: scale(1.015);
+      }
+
+      .slot.empty {
+        border: 1px dashed #cfd6e6;
+        color: var(--text-muted);
+        background: #fafbfe;
+        justify-content: center;
+        font-size: 12px;
+        min-height: 33px;
+      }
+
+      .slot.empty:hover {
+        border-color: var(--swap);
+        color: var(--swap);
+        background: var(--swap-soft);
+      }
+
+      .slot.just-swapped {
+        animation: swapFlash 0.9s ease-out;
+      }
+
+      @keyframes swapFlash {
+        0% {
+          background: #bbf7d0;
+          border-color: #16a34a;
+        }
+        100% {
+          background: var(--changed-bg);
+          border-color: var(--changed-border);
+        }
+      }
+
+      /* Sidebar */
+      .sidebar {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        position: sticky;
+        top: 76px;
+        max-height: calc(100vh - 96px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .sidebar-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        border-bottom: 1px solid #eceff5;
+        background: #fafbff;
+      }
+
+      .sidebar-header h3 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .sidebar-tabs {
+        display: flex;
+        border-bottom: 1px solid #eceff5;
+      }
+
+      .tab-btn {
+        flex: 1;
+        border: none;
+        background: transparent;
+        padding: 9px 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+      }
+
+      .tab-btn.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+        background: #fff;
+      }
+
+      .sidebar-body {
+        padding: 12px;
+        overflow-y: auto;
+        font-size: 12.5px;
+      }
+
+      .empty-state {
+        color: var(--text-muted);
+        text-align: center;
+        padding: 20px 8px;
+        line-height: 1.5;
+      }
+
+      .log-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .log-item {
+        padding: 8px 9px;
+        border-radius: 7px;
+        background: var(--bg);
+        border: 1px solid #eceff5;
+      }
+
+      .log-item .log-time {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 2px;
+      }
+
+      .log-item .log-desc {
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .diff-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 7px 9px;
+        border-radius: 7px;
+        background: var(--changed-bg);
+        border: 1px solid var(--changed-border);
+      }
+
+      .diff-name {
+        font-weight: 700;
+      }
+
+      .diff-route {
+        font-size: 12px;
+        color: var(--changed-text);
+        font-weight: 600;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        background: #1b2234;
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 500;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s, transform 0.2s;
+        z-index: 100;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* Print */
+      @media print {
+        body {
+          background: #fff;
+        }
+
+        .app {
+          max-width: 100%;
+          padding: 0;
+        }
+
+        .toolbar,
+        .selection-banner,
+        .sidebar,
+        .toast,
+        .badge-origin,
+        .slot.empty {
+          display: none !important;
+        }
+
+        .content-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .room-card {
+          box-shadow: none;
+          break-inside: avoid;
+        }
+
+        .slot.changed {
+          background: transparent;
+          border-color: transparent;
+        }
+
+        .floor-header {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="title-group">
+          <h1>기숙사 방배정표 · 1:1 자리 교환</h1>
+          <p>학생을 클릭 후 다른 학생을 클릭하거나, 드래그해서 놓으면 즉시 1:1로 자리가 바뀝니다.</p>
+        </div>
+        <div class="stats">
+          <span class="pill" id="totalStat">총 53 / 56명</span>
+          <span class="pill changed" id="changedStat">변경 0명</span>
+        </div>
+      </header>
+
+      <nav class="toolbar" aria-label="도구 모음">
+        <div class="search-wrap">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="학생 이름 검색..."
+            autocomplete="off"
+          />
+          <button class="search-clear" id="searchClear" title="검색어 지우기" aria-label="검색어 지우기">×</button>
+        </div>
+
+        <label class="toggle" title="원래 방과 달라진 학생을 강조 표시합니다">
+          <input type="checkbox" id="highlightToggle" checked />
+          변경 표시
+        </label>
+
+        <div class="spacer"></div>
+
+        <div class="btn-group">
+          <button class="btn" id="undoBtn" disabled title="실행 취소 (Ctrl/Cmd + Z)">↩ 취소</button>
+          <button class="btn" id="redoBtn" disabled title="다시 실행 (Ctrl/Cmd + Shift + Z)">↪ 다시</button>
+          <button class="btn" id="copyResultBtn">📋 결과 복사</button>
+          <button class="btn" id="copyDiffBtn">🔄 변경내역 복사</button>
+          <button class="btn" id="saveJsonBtn">💾 백업 저장</button>
+          <button class="btn" id="loadJsonBtn">📂 불러오기</button>
+          <input type="file" id="fileInput" accept=".json" hidden />
+          <button class="btn primary" id="printBtn">🖨️ 인쇄</button>
+          <button class="btn danger" id="resetBtn">초기화</button>
+        </div>
+      </nav>
+
+      <div class="selection-banner" id="selectionBanner" role="status" aria-live="polite">
+        <span id="selectionText">선택된 학생이 있습니다.</span>
+        <button class="btn" id="cancelSelectBtn">선택 해제 (ESC)</button>
+      </div>
+
+      <div class="content-grid">
+        <main id="board"></main>
+
+        <aside class="sidebar" aria-label="변경 기록">
+          <div class="sidebar-header">
+            <h3>변경 현황</h3>
+            <span class="pill" id="logCountPill">0건</span>
+          </div>
+          <div class="sidebar-tabs" role="tablist">
+            <button class="tab-btn active" data-tab="diff" role="tab" aria-selected="true">이동된 학생</button>
+            <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">교환 기록</button>
+          </div>
+          <div class="sidebar-body" id="sidebarBody"></div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      const STORAGE_KEY = "dorm-room-swap-v1";
+
+      const INITIAL_DATA = {
+        floors: [
+          {
+            title: "2관 2층",
+            rooms: [
+              {
+                id: "201",
+                name: "201호",
+                capacity: 6,
+                students: [
+                  { grade: "2", name: "권용준", cls: "(1-00)" },
+                  { grade: "2", name: "김민제", cls: "(1-00)" },
+                  { grade: "2", name: "김준우", cls: "(1-00)" },
+                  { grade: "2", name: "김현승", cls: "(1-00)" },
+                  { grade: "2", name: "박석영", cls: "(1-00)" },
+                  { grade: "2", name: "정주빈", cls: "(1-00)" }
+                ]
+              },
+              {
+                id: "202",
+                name: "202호",
+                capacity: 6,
+                students: [
+                  { grade: "2", name: "김지건", cls: "(1-00)" },
+                  { grade: "2", name: "윤지섭", cls: "(1-00)" },
+                  { grade: "2", name: "이성현", cls: "(1-00)" },
+                  { grade: "2", name: "장세현", cls: "(1-00)" },
+                  { grade: "2", name: "허정윤", cls: "(1-00)" },
+                  null
+                ]
+              },
+              {
+                id: "203",
+                name: "203호",
+                capacity: 6,
+                students: [
+                  { grade: "2", name: "김시원", cls: "(1-00)" },
+                  { grade: "2", name: "김준범", cls: "(1-00)" },
+                  { grade: "2", name: "신준우", cls: "(1-00)" },
+                  { grade: "2", name: "정경희", cls: "(1-00)" },
+                  { grade: "2", name: "정시형", cls: "(1-00)" },
+                  null
+                ]
+              },
+              {
+                id: "204",
+                name: "204호",
+                capacity: 6,
+                students: [
+                  { grade: "2", name: "김시우", cls: "(1-00)" },
+                  { grade: "2", name: "김시윤", cls: "(1-00)" },
+                  { grade: "2", name: "백승조", cls: "(1-00)" },
+                  { grade: "2", name: "이국환", cls: "(1-00)" },
+                  { grade: "2", name: "조유상", cls: "(1-00)" },
+                  null
+                ]
+              }
+            ]
+          },
+          {
+            title: "2관 3층",
+            rooms: [
+              {
+                id: "301",
+                name: "301호",
+                capacity: 4,
+                students: [
+                  { grade: "2", name: "오민석", cls: "(1-00)" },
+                  { grade: "2", name: "유재현", cls: "(1-00)" },
+                  { grade: "2", name: "이우재", cls: "(1-00)" },
+                  { grade: "2", name: "이정운", cls: "(1-00)" }
+                ]
+              },
+              {
+                id: "302",
+                name: "302호",
+                capacity: 4,
+                students: [
+                  { grade: "2", name: "김우진", cls: "(1-00)" },
+                  { grade: "2", name: "남기환", cls: "(1-00)" },
+                  { grade: "2", name: "문윤후", cls: "(1-00)" },
+                  { grade: "2", name: "정유영", cls: "(1-00)" }
+                ]
+              },
+              {
+                id: "303",
+                name: "303호",
+                capacity: 4,
+                students: [
+                  { grade: "2", name: "강민서", cls: "(1-00)" },
+                  { grade: "2", name: "송규인", cls: "(1-00)" },
+                  { grade: "2", name: "심규원", cls: "(1-00)" },
+                  { grade: "2", name: "최호국", cls: "(1-00)" }
+                ]
+              },
+              {
+                id: "304",
+                name: "304호",
+                capacity: 4,
+                students: [
+                  { grade: "2", name: "권우진", cls: "(1-00)" },
+                  { grade: "2", name: "김선욱", cls: "(1-00)" },
+                  { grade: "2", name: "양민준", cls: "(1-00)" },
+                  { grade: "2", name: "유건우", cls: "(1-00)" }
+                ]
+              },
+              {
+                id: "305",
+                name: "305호",
+                capacity: 4,
+                students: [
+                  { grade: "2", name: "김용현", cls: "(1-00)" },
+                  { grade: "2", name: "문지원", cls: "(1-00)" },
+                  { grade: "2", name: "심재범", cls: "(1-00)" },
+                  { grade: "2", name: "황시후", cls: "(1-00)" }
+                ]
+              },
+              {
+                id: "306",
+                name: "306호",
+                capacity: 4,
+                students: [
+                  { grade: "2", name: "김도현", cls: "(1-00)" },
+                  { grade: "2", name: "김원우", cls: "(1-00)" },
+                  { grade: "2", name: "이예헌", cls: "(1-00)" },
+                  { grade: "2", name: "이준우", cls: "(1-00)" }
+                ]
+              },
+              {
+                id: "307",
+                name: "307호",
+                capacity: 4,
+                students: [
+                  { grade: "2", name: "강승헌", cls: "(1-00)" },
+                  { grade: "2", name: "김지율", cls: "(1-00)" },
+                  { grade: "2", name: "민정우", cls: "(1-00)" },
+                  { grade: "2", name: "이태율", cls: "(1-00)" }
+                ]
+              },
+              {
+                id: "308",
+                name: "308호",
+                capacity: 4,
+                students: [
+                  { grade: "2", name: "강민수", cls: "(1-00)" },
+                  { grade: "2", name: "우정수", cls: "(1-00)" },
+                  { grade: "2", name: "이병엽", cls: "(1-00)" },
+                  { grade: "2", name: "진이준", cls: "(1-00)" }
+                ]
+              }
+            ]
+          }
+        ]
+      };
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      // Attach stable origin metadata to each student
+      function buildInitialState() {
+        const data = clone(INITIAL_DATA);
+        let counter = 1;
+        for (const floor of data.floors) {
+          for (const room of floor.rooms) {
+            for (let i = 0; i < room.students.length; i++) {
+              const s = room.students[i];
+              if (s) {
+                s.id = `s_${counter++}`;
+                s.originRoomId = room.id;
+                s.originRoomName = room.name;
+              }
+            }
+          }
+        }
+        return data;
+      }
+
+      // App state
+      let state = loadState();
+      let undoStack = [];
+      let redoStack = [];
+      let historyLog = loadLogs();
+      let selected = null; // { roomId, index }
+      let dragged = null;  // { roomId, index }
+      let lastSwappedIds = new Set();
+      let activeTab = "diff";
+      let searchQuery = "";
+      let highlightChanges = true;
+      let toastTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.state && Array.isArray(parsed.state.floors)) {
+              return parsed.state;
+            }
+          }
+        } catch (e) {}
+        return buildInitialState();
+      }
+
+      function loadLogs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.logs)) {
+              return parsed.logs;
+            }
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      function persist() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ state, logs: historyLog })
+          );
+        } catch (e) {}
+      }
+
+      function findRoom(roomId, targetState = state) {
+        for (const floor of targetState.floors) {
+          for (const room of floor.rooms) {
+            if (room.id === roomId) return room;
+          }
+        }
+        return null;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+      }
+
+      function formatTime() {
+        const now = new Date();
+        return now.toLocaleTimeString("ko-KR", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+      }
+
+      function swapSlots(a, b) {
+        if (!a || !b) return;
+        if (a.roomId === b.roomId && a.index === b.index) {
+          selected = null;
+          render();
+          return;
+        }
+
+        const roomA = findRoom(a.roomId);
+        const roomB = findRoom(b.roomId);
+        if (!roomA || !roomB) return;
+
+        const studentA = roomA.students[a.index];
+        const studentB = roomB.students[b.index];
+
+        if (!studentA && !studentB) return;
+
+        undoStack.push({ state: clone(state), logs: clone(historyLog) });
+        redoStack = [];
+
+        roomA.students[a.index] = studentB;
+        roomB.students[b.index] = studentA;
+
+        lastSwappedIds = new Set();
+        if (studentA) lastSwappedIds.add(studentA.id);
+        if (studentB) lastSwappedIds.add(studentB.id);
+
+        let desc = "";
+        if (studentA && studentB) {
+          if (roomA.id === roomB.id) {
+            desc = `[${roomA.name}] ${studentA.name} ↔ ${studentB.name} 순서 변경`;
+          } else {
+            desc = `${roomA.name} ${studentA.name} ↔ ${roomB.name} ${studentB.name}`;
+          }
+        } else if (studentA && !studentB) {
+          desc = `${roomA.name} ${studentA.name} → ${roomB.name} 빈자리 이동`;
+        } else {
+          desc = `${roomB.name} ${studentB.name} → ${roomA.name} 빈자리 이동`;
+        }
+
+        historyLog.unshift({ time: formatTime(), desc });
+        selected = null;
+        persist();
+        render();
+        showToast(desc);
+
+        setTimeout(() => {
+          lastSwappedIds.clear();
+          document.querySelectorAll(".just-swapped").forEach((el) => {
+            el.classList.remove("just-swapped");
+          });
+        }, 950);
+      }
+
+      function getMovedStudents() {
+        const moved = [];
+        for (const floor of state.floors) {
+          for (const room of floor.rooms) {
+            for (const s of room.students) {
+              if (s && s.originRoomId !== room.id) {
+                moved.push({
+                  name: s.name,
+                  from: s.originRoomName,
+                  to: room.name
+                });
+              }
+            }
+          }
+        }
+        return moved;
+      }
+
+      function getCounts() {
+        let total = 0;
+        let capacity = 0;
+        for (const floor of state.floors) {
+          for (const room of floor.rooms) {
+            capacity += room.capacity;
+            total += room.students.filter(Boolean).length;
+          }
+        }
+        return { total, capacity };
+      }
+
+      function render() {
+        const board = document.getElementById("board");
+        board.innerHTML = "";
+
+        const q = searchQuery.trim();
+
+        for (const floor of state.floors) {
+          const section = document.createElement("section");
+          section.className = "floor-section";
+
+          const floorOccupied = floor.rooms.reduce(
+            (sum, r) => sum + r.students.filter(Boolean).length,
+            0
+          );
+          const floorCap = floor.rooms.reduce((sum, r) => sum + r.capacity, 0);
+
+          const header = document.createElement("div");
+          header.className = "floor-header";
+          header.innerHTML = `
+            <h2>${floor.title}</h2>
+            <span class="floor-meta">${floorOccupied} / ${floorCap}명</span>
+          `;
+          section.appendChild(header);
+
+          const grid = document.createElement("div");
+          grid.className = "rooms-grid";
+
+          for (const room of floor.rooms) {
+            const card = document.createElement("div");
+            card.className = "room-card";
+
+            const occupied = room.students.filter(Boolean).length;
+            const hasEmpty = occupied < room.capacity;
+
+            const roomHeader = document.createElement("div");
+            roomHeader.className = "room-header";
+            roomHeader.innerHTML = `
+              <span class="room-title">${room.name}</span>
+              <span class="room-count ${hasEmpty ? "has-empty" : ""}">${occupied}/${room.capacity}</span>
+            `;
+            card.appendChild(roomHeader);
+
+            const ul = document.createElement("ul");
+            ul.className = "slots-list";
+
+            let roomMatched = false;
+
+            room.students.forEach((student, index) => {
+              const li = document.createElement("li");
+              li.className = "slot";
+              li.dataset.roomId = room.id;
+              li.dataset.index = index;
+              li.tabIndex = 0;
+
+              const isSelected =
+                selected && selected.roomId === room.id && selected.index === index;
+              if (isSelected) li.classList.add("selected");
+
+              if (student) {
+                li.draggable = true;
+                const isChanged = student.originRoomId !== room.id;
+                const isMatch = q.length > 0 && student.name.includes(q);
+                if (isMatch) roomMatched = true;
+
+                if (highlightChanges && isChanged) li.classList.add("changed");
+                if (isMatch) li.classList.add("search-match");
+                if (lastSwappedIds.has(student.id)) li.classList.add("just-swapped");
+
+                const originBadge =
+                  highlightChanges && isChanged
+                    ? `<span class="badge badge-origin" title="원래 방: ${student.originRoomName}">${student.originRoomName}→</span>`
+                    : "";
+
+                li.title = isChanged
+                  ? `원래 방: ${student.originRoomName} → 현재: ${room.name}`
+                  : `${room.name} · 클릭 또는 드래그해서 1:1 교환`;
+
+                li.innerHTML = `
+                  <span class="slot-main">
+                    <span class="grade">${student.grade}</span>
+                    <span class="name">${student.name}</span>
+                    <span class="cls">${student.cls}</span>
+                  </span>
+                  ${originBadge}
+                `;
+              } else {
+                li.classList.add("empty");
+                li.textContent = "+ 빈자리 (여기로 이동)";
+                li.title = "학생을 선택하거나 끌어다 놓으면 이 빈자리로 이동합니다";
+              }
+
+              // Click-to-swap
+              li.addEventListener("click", () => handleSlotClick(room.id, index));
+              li.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleSlotClick(room.id, index);
+                }
+              });
+
+              // Drag & Drop
+              if (student) {
+                li.addEventListener("dragstart", (e) => {
+                  dragged = { roomId: room.id, index };
+                  li.classList.add("dragging");
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", `${room.id}:${index}`);
+                });
+
+                li.addEventListener("dragend", () => {
+                  li.classList.remove("dragging");
+                  dragged = null;
+                  document.querySelectorAll(".drag-over").forEach((el) => {
+                    el.classList.remove("drag-over");
+                  });
+                });
+              }
+
+              li.addEventListener("dragover", (e) => {
+                if (!dragged) return;
+                if (dragged.roomId === room.id && dragged.index === index) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                li.classList.add("drag-over");
+              });
+
+              li.addEventListener("dragleave", () => {
+                li.classList.remove("drag-over");
+              });
+
+              li.addEventListener("drop", (e) => {
+                e.preventDefault();
+                li.classList.remove("drag-over");
+                if (!dragged) return;
+                swapSlots(dragged, { roomId: room.id, index });
+                dragged = null;
+              });
+
+              ul.appendChild(li);
+            });
+
+            if (roomMatched) card.classList.add("has-search-match");
+            card.appendChild(ul);
+            grid.appendChild(card);
+          }
+
+          section.appendChild(grid);
+          board.appendChild(section);
+        }
+
+        updateStatsAndBanner();
+        renderSidebar();
+      }
+
+      function handleSlotClick(roomId, index) {
+        const room = findRoom(roomId);
+        const target = room.students[index];
+
+        if (!selected) {
+          if (!target) {
+            showToast("먼저 이동할 학생을 선택하세요.");
+            return;
+          }
+          selected = { roomId, index };
+          render();
+          return;
+        }
+
+        if (selected.roomId === roomId && selected.index === index) {
+          selected = null;
+          render();
+          return;
+        }
+
+        swapSlots(selected, { roomId, index });
+      }
+
+      function updateStatsAndBanner() {
+        const { total, capacity } = getCounts();
+        const moved = getMovedStudents();
+
+        document.getElementById("totalStat").textContent = `총 ${total} / ${capacity}명`;
+        document.getElementById("changedStat").textContent = `변경 ${moved.length}명`;
+        document.getElementById("logCountPill").textContent = `${historyLog.length}건`;
+
+        document.getElementById("undoBtn").disabled = undoStack.length === 0;
+        document.getElementById("redoBtn").disabled = redoStack.length === 0;
+
+        const banner = document.getElementById("selectionBanner");
+        const text = document.getElementById("selectionText");
+        if (selected) {
+          const room = findRoom(selected.roomId);
+          const s = room?.students[selected.index];
+          if (s) {
+            text.innerHTML = `<strong>${room.name} ${s.name}</strong> 선택됨 — 맞바꿀 학생이나 빈자리를 클릭하세요.`;
+            banner.classList.add("visible");
+            return;
+          }
+        }
+        banner.classList.remove("visible");
+      }
+
+      function renderSidebar() {
+        const body = document.getElementById("sidebarBody");
+        body.innerHTML = "";
+
+        if (activeTab === "diff") {
+          const moved = getMovedStudents();
+          if (moved.length === 0) {
+            body.innerHTML = `<div class="empty-state">아직 이동된 학생이 없습니다.<br>학생을 클릭하거나 드래그해서<br>1:1로 바꿔보세요.</div>`;
+            return;
+          }
+          const list = document.createElement("ul");
+          list.className = "log-list";
+          for (const item of moved) {
+            const li = document.createElement("li");
+            li.className = "diff-item";
+            li.innerHTML = `
+              <span class="diff-name">${item.name}</span>
+              <span class="diff-route">${item.from} → ${item.to}</span>
+            `;
+            list.appendChild(li);
+          }
+          body.appendChild(list);
+        } else {
+          if (historyLog.length === 0) {
+            body.innerHTML = `<div class="empty-state">교환 기록이 없습니다.</div>`;
+            return;
+          }
+          const list = document.createElement("ul");
+          list.className = "log-list";
+          for (const log of historyLog) {
+            const li = document.createElement("li");
+            li.className = "log-item";
+            li.innerHTML = `
+              <div class="log-time">${log.time}</div>
+              <div class="log-desc">${log.desc}</div>
+            `;
+            list.appendChild(li);
+          }
+          body.appendChild(list);
+        }
+      }
+
+      function buildResultText() {
+        const lines = [];
+        for (const floor of state.floors) {
+          lines.push(`[${floor.title}]`);
+          for (const room of floor.rooms) {
+            const names = room.students
+              .filter(Boolean)
+              .map((s) => `${s.grade} ${s.name} ${s.cls}`);
+            lines.push(`${room.name} (${names.length}/${room.capacity}): ${names.join(", ")}`);
+          }
+          lines.push("");
+        }
+        return lines.join("\n").trim();
+      }
+
+      function buildDiffText() {
+        const moved = getMovedStudents();
+        if (moved.length === 0) return "변경된 학생이 없습니다.";
+        const lines = [`[방배정 변경 내역 - 총 ${moved.length}명]`];
+        for (const m of moved) {
+          lines.push(`- ${m.name}: ${m.from} → ${m.to}`);
+        }
+        return lines.join("\n");
+      }
+
+      async function copyText(text, successMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          showToast(successMsg);
+        }
+      }
+
+      function undo() {
+        if (undoStack.length === 0) return;
+        redoStack.push({ state: clone(state), logs: clone(historyLog) });
+        const prev = undoStack.pop();
+        state = prev.state;
+        historyLog = prev.logs;
+        selected = null;
+        persist();
+        render();
+        showToast("이전 상태로 되돌렸습니다.");
+      }
+
+      function redo() {
+        if (redoStack.length === 0) return;
+        undoStack.push({ state: clone(state), logs: clone(historyLog) });
+        const next = redoStack.pop();
+        state = next.state;
+        historyLog = next.logs;
+        selected = null;
+        persist();
+        render();
+        showToast("다시 실행했습니다.");
+      }
+
+      // Wire controls
+      const searchInput = document.getElementById("searchInput");
+      const searchClear = document.getElementById("searchClear");
+      searchInput.addEventListener("input", () => {
+        searchQuery = searchInput.value;
+        searchClear.classList.toggle("visible", searchQuery.length > 0);
+        render();
+      });
+      searchClear.addEventListener("click", () => {
+        searchInput.value = "";
+        searchQuery = "";
+        searchClear.classList.remove("visible");
+        searchInput.focus();
+        render();
+      });
+
+      document.getElementById("highlightToggle").addEventListener("change", (e) => {
+        highlightChanges = e.target.checked;
+        render();
+      });
+
+      document.getElementById("cancelSelectBtn").addEventListener("click", () => {
+        selected = null;
+        render();
+      });
+
+      document.getElementById("undoBtn").addEventListener("click", undo);
+      document.getElementById("redoBtn").addEventListener("click", redo);
+
+      document.getElementById("copyResultBtn").addEventListener("click", () => {
+        copyText(buildResultText(), "현재 방배정표를 클립보드에 복사했습니다.");
+      });
+
+      document.getElementById("copyDiffBtn").addEventListener("click", () => {
+        copyText(buildDiffText(), "변경된 학생 목록을 클립보드에 복사했습니다.");
+      });
+
+      document.getElementById("saveJsonBtn").addEventListener("click", () => {
+        const blob = new Blob(
+          [JSON.stringify({ state, logs: historyLog }, null, 2)],
+          { type: "application/json" }
+        );
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `기숙사_방배정_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("백업 파일을 저장했습니다.");
+      });
+
+      const fileInput = document.getElementById("fileInput");
+      document.getElementById("loadJsonBtn").addEventListener("click", () => {
+        fileInput.click();
+      });
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed?.state?.floors) throw new Error("Invalid format");
+            undoStack.push({ state: clone(state), logs: clone(historyLog) });
+            redoStack = [];
+            state = parsed.state;
+            historyLog = Array.isArray(parsed.logs) ? parsed.logs : [];
+            selected = null;
+            persist();
+            render();
+            showToast("백업 파일을 불러왔습니다.");
+          } catch {
+            showToast("올바른 백업 JSON 파일이 아닙니다.");
+          }
+        };
+        reader.readAsText(file);
+        fileInput.value = "";
+      });
+
+      document.getElementById("printBtn").addEventListener("click", () => {
+        window.print();
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        if (!confirm("모든 변경 내용을 초기화하고 처음 방배정표로 되돌릴까요?")) return;
+        undoStack.push({ state: clone(state), logs: clone(historyLog) });
+        redoStack = [];
+        state = buildInitialState();
+        historyLog = [];
+        selected = null;
+        persist();
+        render();
+        showToast("처음 방배정표로 초기화했습니다.");
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            const isActive = b === btn;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-selected", String(isActive));
+          });
+          renderSidebar();
+        });
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && selected) {
+          selected = null;
+          render();
+        }
+        const mod = e.metaKey || e.ctrlKey;
+        if (mod && e.key.toLowerCase() === "z" && document.activeElement !== searchInput) {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>
